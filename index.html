@@ -51,6 +51,7 @@
   #statusText { font-family: system-ui, sans-serif; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #statusText a { color: var(--cyan); }
   #brand { margin-left: auto; font-size: 10px; color: var(--dim); letter-spacing: 0.1em; white-space: nowrap; }
+  #version { font-size: 10px; color: var(--dim); white-space: nowrap; }
 
   /* 押せるボタン。影で浮かせ、押している間は沈めて accent の色にする */
   .btn {
@@ -128,6 +129,7 @@
   #joyconGuide { font-size: 14px; color: var(--dim); line-height: 1.9; }
   #joyconConnect { height: 56px; padding: 0 36px; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; --accent: var(--green); color: var(--green); }
   #joyconConnect.connected { --accent: var(--dim); color: var(--dim); }
+  #joyconDebug { font-size: 11px; color: var(--dim); font-family: monospace; white-space: pre-wrap; }
   .autoLabel { display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--dim); writing-mode: vertical-rl; letter-spacing: 0.3em; }
   .autoBtn {
     touch-action: pan-y;
@@ -206,6 +208,7 @@
     <div id="statusDot"></div>
     <div id="statusText">未接続</div>
     <div id="brand">toio COCKPIT</div>
+    <div id="version"></div>
     <button id="modeSwitch">AUTO</button>
     <button id="connect"><span>CONNECT</span></button>
   </div>
@@ -281,6 +284,7 @@
       Joy-Conを横持ちにして、A（Lは▼）でアクセル、B（Lは◀）でバック、スティックでハンドル<br>
       つながらないときは、Joy-ConのSYNCボタンを長押しして、この端末のBluetooth設定でペアリングしてから、どれかボタンを押してください
     </div>
+    <div id="joyconDebug"></div>
   </div>
 
   <div id="rotate">
@@ -290,6 +294,7 @@
   </div>
 
 <script>
+const VERSION = "2026.12.20-1"; // キャッシュで古い画面を見ていないか分かるよう、更新のたびに上げる
 const SERVICE_UUID = "10b20100-5b3b-4571-9508-cf3efcd7bbae";
 const MOTOR_UUID   = "10b20102-5b3b-4571-9508-cf3efcd7bbae";
 const SOUND_UUID   = "10b20104-5b3b-4571-9508-cf3efcd7bbae";
@@ -1016,6 +1021,10 @@ function updateJoyconScreen() {
 
 // 駆動ループ（50ms）から呼ばれる。入力を既存の forwardPressed / backPressed / steer に流し込む
 function pollJoycon() {
+  const pads = (navigator.getGamepads?.() ?? []).filter((g) => g?.connected);
+  $("joyconDebug").textContent = pads.length
+    ? pads.map((g) => `${g.id} [${g.mapping || "no-mapping"}] btn:${g.buttons.map((b, i) => b.pressed ? i : "").filter(Boolean).join(",") || "-"} axes:${g.axes.map((a) => a.toFixed(2)).join(",")}`).join("\n")
+    : "gamepads: none";
   const pad = findJoycon();
   if (!pad) { updateJoyconScreen(); return; }
   if (pad.id !== joyconId) updateJoyconScreen();
@@ -1089,6 +1098,7 @@ if (new URLSearchParams(location.search).has("debug")) {
   window.addEventListener("resize", () => log(viewInfo()));
 }
 
+$("version").textContent = "v" + VERSION;
 buildGauge();
 updateSpeedGear();
 updateSteerMode();
